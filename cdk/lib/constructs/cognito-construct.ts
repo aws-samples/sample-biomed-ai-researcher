@@ -3,13 +3,10 @@
 import * as cdk from 'aws-cdk-lib';
 import { RemovalPolicy } from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
-import * as iam from 'aws-cdk-lib/aws-iam';
-import * as s3 from 'aws-cdk-lib/aws-s3';
 import { NagSuppressions } from 'cdk-nag';
 import { Construct } from 'constructs';
 
 interface CognitoConstructProps {
-  buckets: s3.Bucket[];
   appName: string;
   environment: string;
 }
@@ -17,7 +14,6 @@ interface CognitoConstructProps {
 export class CognitoConstruct extends Construct {
   public readonly userPool: cognito.UserPool;
   public readonly userPoolClient: cognito.UserPoolClient;
-  public readonly identityPool: cognito.CfnIdentityPool;
 
   constructor(scope: Construct, id: string, props: CognitoConstructProps) {
     super(scope, id);
@@ -106,32 +102,13 @@ export class CognitoConstruct extends Construct {
       }
     );
 
-    // Create Identity Pool
-    this.identityPool = new cognito.CfnIdentityPool(this, 'IdentityPool', {
-      identityPoolName: `${props.appName}-${props.environment}-identity-pool`,
-      allowUnauthenticatedIdentities: false,
-      cognitoIdentityProviders: [
-        {
-          clientId: this.userPoolClient.userPoolClientId,
-          providerName: this.userPool.userPoolProviderName,
-        },
-      ],
-    });
-
-    // Create authenticated role
-    const authenticatedRole = this.buildAuthenticatedRole(props.buckets);
-
-    // Attach role to identity pool
-    new cognito.CfnIdentityPoolRoleAttachment(
-      this,
-      'IdentityPoolRoleAttachment',
-      {
-        identityPoolId: this.identityPool.ref,
-        roles: {
-          authenticated: authenticatedRole.roleArn,
-        },
-      }
-    );
+    // No Cognito Identity Pool is created. The frontend authenticates with the
+    // User Pool only, and all S3 access goes through API Gateway Lambdas that
+    // enforce per-user ownership (presigned upload URLs, owner-checked reads).
+    // An identity pool role with bucket-wide S3 access would let any signed-in
+    // user bypass those checks and read, overwrite or delete other users' data.
+    // If direct browser S3 access is ever needed, scope it to the
+    // ${cognito-identity.amazonaws.com:sub}/ prefix and namespace keys to match.
 
     // Add NAG suppressions
     NagSuppressions.addResourceSuppressions(this.userPool, [
@@ -152,44 +129,5 @@ export class CognitoConstruct extends Construct {
       ],
       true
     );
-  }
-
-  private buildAuthenticatedRole(buckets: s3.Bucket[]): iam.Role {
-    const role = new iam.Role(this, 'AuthenticatedRole', {
-      assumedBy: new iam.FederatedPrincipal(
-        'cognito-identity.amazonaws.com',
-        {
-          StringEquals: {
-            'cognito-identity.amazonaws.com:aud': this.identityPool.ref,
-          },
-          'ForAnyValue:StringLike': {
-            'cognito-identity.amazonaws.com:amr': 'authenticated',
-          },
-        },
-        'sts:AssumeRoleWithWebIdentity'
-      ),
-    });
-
-    // Grant S3 permissions for file operations
-    buckets.forEach((bucket) => {
-      role.addToPolicy(
-        new iam.PolicyStatement({
-          actions: [
-            's3:GetObject',
-            's3:PutObject',
-            's3:DeleteObject',
-            's3:ListBucket',
-          ],
-          resources: [bucket.bucketArn, `${bucket.bucketArn}/*`],
-          conditions: {
-            StringEquals: {
-              'aws:RequestedRegion': cdk.Stack.of(this).region,
-            },
-          },
-        })
-      );
-    });
-
-    return role;
   }
 }

@@ -115,7 +115,6 @@ export class CdkStack extends cdk.Stack {
 
     // Create Cognito construct
     this.cognito = new CognitoConstruct(this, 'Cognito', {
-      buckets: Object.values(this.s3Buckets.bucketList),
       appName: config.appname,
       environment: 'prod',
     });
@@ -329,11 +328,6 @@ export class CdkStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'UserPoolClientId', {
       value: this.cognito.userPoolClient.userPoolClientId,
       description: 'Cognito User Pool Client ID',
-    });
-
-    new cdk.CfnOutput(this, 'IdentityPoolId', {
-      value: this.cognito.identityPool.ref,
-      description: 'Cognito Identity Pool ID',
     });
 
     new cdk.CfnOutput(this, 'ApiGatewayUrl', {

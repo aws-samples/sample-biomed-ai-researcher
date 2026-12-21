@@ -19,7 +19,6 @@ get_output() {
 
 API_ENDPOINT=$(get_output "ApiGatewayUrl")
 CLIENT_ID=$(get_output "UserPoolClientId")
-IDENTITY_POOL=$(get_output "IdentityPoolId")
 USER_POOL=$(get_output "UserPoolId")
 BUCKET=$(get_output "SourceBucketName")
 STACK_REGION=$(get_output "Region")
@@ -37,7 +36,6 @@ cat > "$CONFIG_PATH" << EOF
 {
   "apiEndpoint": "${API_ENDPOINT}",
   "clientId": "${CLIENT_ID}",
-  "identityPool": "${IDENTITY_POOL}",
   "userPool": "${USER_POOL}",
   "bucket": "${BUCKET}",
   "region": "${STACK_REGION}"
@@ -49,6 +47,5 @@ echo ""
 echo "  apiEndpoint:  $API_ENDPOINT"
 echo "  userPool:     $USER_POOL"
 echo "  clientId:     $CLIENT_ID"
-echo "  identityPool: $IDENTITY_POOL"
 echo "  bucket:       $BUCKET"
 echo "  region:       $STACK_REGION"
