@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@aws-solutions-constructs/aws-eventbridge-lambda": "^2.90.4",
-    "aws-cdk-lib": "2.257.0",
+    "aws-cdk-lib": "2.279.0",
     "aws-solutions-constructs": "^0.0.1-security",
     "cdk-nag": "^2.36.55",
     "constructs": "^10.0.0"
