@@ -19,7 +19,7 @@ The pipeline processes biomedical PDFs through a fully serverless, event-driven 
 
 #### 1. Authentication & Upload
 
-- The researcher logs into the **React frontend** via **Amazon Cognito** (User Pool + Identity Pool).
+- The researcher logs into the **React frontend** via an **Amazon Cognito** User Pool. All S3 access goes through ownership-checked API Lambdas; the browser never gets direct S3 credentials.
 - To upload a PDF, the frontend calls the **Amazon API Gateway** REST endpoint (`POST /document`), which invokes the **Presign Upload Lambda**.
 - The Lambda returns a presigned S3 URL, and the frontend uploads the PDF directly to the **S3 Source Bucket**.
 
